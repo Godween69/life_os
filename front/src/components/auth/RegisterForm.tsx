@@ -1,8 +1,9 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import { api } from "./Api"; 
-import axios from "axios";
+import { api } from "./Api";
 import { Modal } from "../modal/Modal";
+import { passwordValidation } from "./passwordValidation";
+import { isAxiosError } from "./axiosErrorGuard";
 import "./AuthForms.css";
 
 type FormValues = {
@@ -11,68 +12,128 @@ type FormValues = {
   confirmPassword: string;
 };
 
+type RegisterResponse = {
+  message: string;
+};
+
 type RegisterFormProps = {
+  onRegisterSuccess: (email: string, password: string) => void;
   onSwitchToLogin: () => void;
 };
 
-export const RegisterForm = ({ onSwitchToLogin }: RegisterFormProps) => {
-  const { register, handleSubmit, formState: { errors }, getValues } = useForm<FormValues>();
-  const [modalMessage, setModalMessage] = useState<string | null>(null);
+export const RegisterForm = ({
+  onRegisterSuccess,
+  onSwitchToLogin,
+}: RegisterFormProps) => {
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    formState: { errors },
+  } = useForm<FormValues>();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState<string>("");
+  const [savedData, setSavedData] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
 
   const onSubmit = async (data: FormValues) => {
     try {
-      const response = await api.post("/auth/register", data);
-      setModalMessage(`Регистрация успешна! Ответ сервера: ${JSON.stringify(response.data)}`);
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        setModalMessage(`Ошибка регистрации: ${err.response?.data?.message || err.message}`);
-      } else if (err instanceof Error) {
-        setModalMessage(`Ошибка: ${err.message}`);
+      const response = await api.post<RegisterResponse>("/auth/register", data);
+
+      setSavedData({
+        email: data.email,
+        password: data.password,
+      });
+
+      setModalMessage(response.data.message);
+      setIsModalOpen(true);
+    } catch (error: unknown) {
+      if (isAxiosError(error)) {
+        let message = "Ошибка регистрации";
+
+        if (
+          error.response &&
+          typeof error.response.data === "object" &&
+          error.response.data !== null &&
+          "message" in error.response.data &&
+          typeof (error.response.data as { message?: unknown }).message ===
+            "string"
+        ) {
+          message = (error.response.data as { message: string }).message;
+        } else if (error.message) {
+          message = error.message;
+        }
+
+        setModalMessage(message);
+      } else if (error instanceof Error) {
+        setModalMessage(error.message);
       } else {
-        setModalMessage("Произошла неизвестная ошибка");
+        setModalMessage("Неизвестная ошибка");
       }
+
+      setIsModalOpen(true);
+    }
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+
+    if (savedData) {
+      onRegisterSuccess(savedData.email, savedData.password);
     }
   };
 
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)} className="register-form">
-        {Object.keys(errors).length > 0 && <div className="form-error">Исправьте ошибки ввода</div>}
-
+        {/* EMAIL */}
         <div className="form-field">
           <input
             type="email"
             placeholder="Email"
-            {...register("email", { required: "Email обязателен" })}
+            {...register("email", {
+              required: "Email обязателен",
+              pattern: {
+                value: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|ru|net|org)$/,
+                message:
+                  "Email должен содержать @ и заканчиваться на .com, .ru, .net или .org",
+              },
+            })}
           />
-          {errors.email && <p className="field-error">{errors.email.message}</p>}
+          {errors.email && (
+            <p className="field-error">{errors.email.message}</p>
+          )}
         </div>
 
-      <div className="form-field">
-        <input
-          type="password"
-          placeholder="Пароль"
-          {...register("password", {
-            required: "Пароль обязателен",
-            pattern: {
-              value: /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)[A-Za-z\d!@#$%^&*]{6,}$/,
-              message: "Введите минимум 6 символов, 1 заглавную букву, 1 цифру",
-            },
-          })}
-        />
-        {errors.password && <p className="field-error">{errors.password.message}</p>}
-      </div>
+        {/* PASSWORD */}
+        <div className="form-field">
+          <input
+            type="password"
+            placeholder="Пароль"
+            {...register("password", passwordValidation)}
+          />
+          {errors.password && (
+            <p className="field-error">{errors.password.message}</p>
+          )}
+        </div>
 
+        {/* CONFIRM PASSWORD */}
         <div className="form-field">
           <input
             type="password"
             placeholder="Подтвердите пароль"
             {...register("confirmPassword", {
-              required: "Подтверждение пароля обязательно",
-              validate: (value) => value === getValues("password") || "Пароли не совпадают",
+              required: "Подтвердите пароль",
+              validate: (value) =>
+                value === getValues("password") || "Пароли не совпадают",
             })}
           />
-          {errors.confirmPassword && <p className="field-error">{errors.confirmPassword.message}</p>}
+          {errors.confirmPassword && (
+            <p className="field-error">{errors.confirmPassword.message}</p>
+          )}
         </div>
 
         <div className="form-buttons">
@@ -81,12 +142,14 @@ export const RegisterForm = ({ onSwitchToLogin }: RegisterFormProps) => {
 
         <div className="register-wrapper">
           <button type="button" className="register" onClick={onSwitchToLogin}>
-            Войти
+            Уже есть аккаунт?
           </button>
         </div>
       </form>
 
-      {modalMessage && <Modal message={modalMessage} onClose={() => setModalMessage(null)} />}
+      {isModalOpen && (
+        <Modal message={modalMessage} onClose={handleModalClose} />
+      )}
     </>
   );
 };
