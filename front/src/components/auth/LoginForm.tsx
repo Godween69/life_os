@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import { api } from "./Api";
+import { api } from "./api/Api";
 import { passwordValidation } from "./passwordValidation";
 import { isAxiosError } from "./axiosErrorGuard";
 import "./AuthForms.css";

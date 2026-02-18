@@ -1,5 +1,5 @@
 import { useForm, useWatch } from "react-hook-form";
-import { api } from "./Api";
+import { api } from "./api/Api";
 import { passwordValidation } from "./passwordValidation";
 import "./AuthForms.css";
 

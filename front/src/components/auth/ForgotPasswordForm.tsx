@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import { api } from "./Api";
+import { api } from "./api/Api";
 import { Modal } from "../modal/Modal";
 import "./AuthForms.css";
 

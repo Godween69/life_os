@@ -4,8 +4,9 @@ import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
 import { ResetPasswordForm } from "./ResetPasswordForm";
-import { api } from "./Api";
+import { api } from "./api/Api";
 import "./AuthForms.css";
+import { useModal } from "../../context/useModal";
 
 type AuthFormType = "login" | "register" | "forgot" | "reset";
 
@@ -23,6 +24,9 @@ export const Auth = () => {
   const [prefilledPassword, setPrefilledPassword] = useState<string>("");
 
   const nodeRef = useRef<HTMLDivElement>(null);
+
+  // Подключаем модалку из контекста
+  const { openModal } = useModal();
 
   // Проверяем reset token в URL
   useEffect(() => {
@@ -84,14 +88,11 @@ export const Auth = () => {
     setActiveForm("login");
   };
 
-  // ✅ ИСПРАВЛЕНО: теперь принимаем email + password
   const handleResetSuccess = (email: string, password: string): void => {
     setPrefilledEmail(email);
     setPrefilledPassword(password);
 
-    // очищаем token из URL
     window.history.replaceState({}, "", window.location.pathname);
-
     setActiveForm("login");
   };
 
@@ -103,7 +104,16 @@ export const Auth = () => {
     if (isAuthenticated) {
       return (
         <div className="welcome-box">
-          <h2>Добро пожаловать, {userEmail} 👋</h2>
+          <h2>Добро пожаловать, {userEmail}</h2>
+
+          <button
+            onClick={() =>
+              openModal(`Привет, ${userEmail}. Это глобальная модалка.`)
+            }
+          >
+            Открыть модалку
+          </button>
+
           <button onClick={handleLogout}>Выйти из аккаунта</button>
         </div>
       );
