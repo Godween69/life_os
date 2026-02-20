@@ -28,7 +28,7 @@ export class AuthController {
 
     this.setAuthCookie(res, token, dto.remember);
 
-    return { message: 'Login successful' };
+    return { message: 'Вы успешно зарегестрировались!' };
   }
 
   // =========================
@@ -91,8 +91,8 @@ export class AuthController {
     this.setAuthCookie(res, jwt, true);
 
     return {
-      message: 'Password successfully reset',
-      email, // ⭐ теперь фронт знает email
+      message: 'Вы успешщно изменили пароль',
+      email, //
     };
   }
 

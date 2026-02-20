@@ -25,6 +25,15 @@ lifeos
 │  │  │  │  └─ register.dto.ts
 │  │  │  └─ entities
 │  │  │     └─ auth.entity.ts
+│  │  ├─ feedback
+│  │  │  ├─ dto
+│  │  │  │  └─ create-feedback.dto.ts
+│  │  │  ├─ feedback.controller.ts
+│  │  │  ├─ feedback.module.ts
+│  │  │  └─ feedback.service.ts
+│  │  ├─ mail
+│  │  │  ├─ mail.module.ts
+│  │  │  └─ mail.service.ts
 │  │  ├─ main.ts
 │  │  └─ users
 │  │     ├─ user.entity.ts
@@ -56,20 +65,31 @@ lifeos
    │  │  │  │  └─ apiTypes.ts
    │  │  │  ├─ Auth.tsx
    │  │  │  ├─ AuthForms.css
-   │  │  │  ├─ axiosErrorGuard.ts
    │  │  │  ├─ ForgotPasswordForm.tsx
    │  │  │  ├─ LoginForm.tsx
    │  │  │  ├─ passwordValidation.ts
    │  │  │  ├─ RegisterForm.tsx
    │  │  │  └─ ResetPasswordForm.tsx
-   │  │  ├─ modal
-   │  │  │  ├─ Modal.css
-   │  │  │  └─ Modal.tsx
-   │  │  └─ test
-   │  │     └─ test.tsx
+   │  │  ├─ feedback
+   │  │  │  ├─ api
+   │  │  │  │  ├─ feedbackApi.ts
+   │  │  │  │  └─ feedbackTypes.ts
+   │  │  │  ├─ Feedback.css
+   │  │  │  └─ FeedbackForm.tsx
+   │  │  └─ modal
+   │  │     ├─ GlobalModal.tsx
+   │  │     ├─ Modal.css
+   │  │     └─ Modal.tsx
+   │  ├─ context
+   │  │  ├─ ModalContext.ts
+   │  │  ├─ ModalProvider.tsx
+   │  │  └─ useModal.ts
    │  ├─ global.d.ts
    │  ├─ index.css
-   │  └─ main.tsx
+   │  ├─ main.tsx
+   │  └─ shared
+   │     └─ api
+   │        └─ axiosErrorGuard.ts
    ├─ tsconfig.app.json
    ├─ tsconfig.json
    ├─ tsconfig.node.json

@@ -7,7 +7,6 @@ export default function App() {
     <>
       {/* Глобальная модалка */}
       <GlobalModal />
-
       {/* Основное приложение */}
       <Auth />
     </>

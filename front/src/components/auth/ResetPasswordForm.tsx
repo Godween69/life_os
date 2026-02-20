@@ -1,67 +1,43 @@
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
+import { useState } from "react";
 import { api } from "./api/Api";
+import { getApiErrorMessage } from "./api/apiError";
 import { passwordValidation } from "./passwordValidation";
 import "./AuthForms.css";
 
-interface ResetPasswordFormProps {
-  onSwitchToLogin: () => void;
-  onResetSuccess: (email: string, password: string) => void;
-}
-
-interface FormValues {
+type FormValues = {
   password: string;
-  confirmPassword: string;
-}
+};
 
-interface ResetPasswordResponse {
-  email: string;
-}
+type ResetPasswordFormProps = {
+  token: string;
+};
 
-export const ResetPasswordForm = ({
-  onSwitchToLogin,
-  onResetSuccess,
-}: ResetPasswordFormProps) => {
-  const token = new URLSearchParams(window.location.search).get("token");
-
+export const ResetPasswordForm = ({ token }: ResetPasswordFormProps) => {
   const {
     register,
     handleSubmit,
-    control,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<FormValues>();
 
-  // ✅ React Compiler safe
-  const password = useWatch({
-    control,
-    name: "password",
-    defaultValue: "",
-  });
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const onSubmit = async (formData: FormValues) => {
-    if (!token) {
-      alert("Недействительный или отсутствующий токен");
-      return;
-    }
-
+  const onSubmit = async (data: FormValues) => {
     try {
-      const { data } = await api.post<ResetPasswordResponse>(
-        "/auth/reset-password",
-        {
-          token,
-          newPassword: formData.password,
-        },
-      );
+      setFormError(null);
 
-      onResetSuccess(data.email, formData.password);
+      await api.post(`/auth/reset-password/${token}`, {
+        newPassword: data.password,
+      });
+
+      alert("Пароль успешно изменён");
     } catch (error) {
-      console.error("Reset password error:", error);
-      alert("Ошибка сброса пароля");
+      setFormError(getApiErrorMessage(error));
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="register-form">
-      {/* PASSWORD */}
       <div className="form-field">
         <input
           type="password"
@@ -73,31 +49,10 @@ export const ResetPasswordForm = ({
         )}
       </div>
 
-      {/* CONFIRM PASSWORD */}
-      <div className="form-field">
-        <input
-          type="password"
-          placeholder="Подтвердите пароль"
-          {...register("confirmPassword", {
-            required: "Подтвердите пароль",
-            validate: (value) => value === password || "Пароли не совпадают",
-          })}
-        />
-        {errors.confirmPassword && (
-          <p className="field-error">{errors.confirmPassword.message}</p>
-        )}
-      </div>
+      {formError && <div className="form-error">{formError}</div>}
 
       <div className="form-buttons">
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Сохранение..." : "Сохранить новый пароль"}
-        </button>
-      </div>
-
-      <div className="register-wrapper">
-        <button type="button" className="register" onClick={onSwitchToLogin}>
-          Назад к логину
-        </button>
+        <button type="submit">Сменить пароль</button>
       </div>
     </form>
   );

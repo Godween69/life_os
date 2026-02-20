@@ -1,9 +1,9 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { api } from "./api/Api";
-import { Modal } from "../modal/Modal";
+import { getApiErrorMessage } from "./api/apiError";
+import type { ApiMessageResponse } from "./api/apiTypes";
 import { passwordValidation } from "./passwordValidation";
-import { isAxiosError } from "./axiosErrorGuard";
 import "./AuthForms.css";
 
 type FormValues = {
@@ -12,144 +12,83 @@ type FormValues = {
   confirmPassword: string;
 };
 
-type RegisterResponse = {
-  message: string;
-};
-
 type RegisterFormProps = {
-  onRegisterSuccess: (email: string, password: string) => void;
   onSwitchToLogin: () => void;
 };
 
-export const RegisterForm = ({
-  onRegisterSuccess,
-  onSwitchToLogin,
-}: RegisterFormProps) => {
+export const RegisterForm = ({ onSwitchToLogin }: RegisterFormProps) => {
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors },
   } = useForm<FormValues>();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMessage, setModalMessage] = useState<string>("");
-  const [savedData, setSavedData] = useState<{
-    email: string;
-    password: string;
-  } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (formData: FormValues) => {
     try {
-      const response = await api.post<RegisterResponse>("/auth/register", data);
+      setFormError(null);
+      setSuccessMessage(null);
 
-      setSavedData({
-        email: data.email,
-        password: data.password,
-      });
+      const response = await api.post<ApiMessageResponse>(
+        "/auth/register",
+        formData,
+      );
 
-      setModalMessage(response.data.message);
-      setIsModalOpen(true);
-    } catch (error: unknown) {
-      if (isAxiosError(error)) {
-        let message = "Ошибка регистрации";
-
-        if (
-          error.response &&
-          typeof error.response.data === "object" &&
-          error.response.data !== null &&
-          "message" in error.response.data &&
-          typeof (error.response.data as { message?: unknown }).message ===
-            "string"
-        ) {
-          message = (error.response.data as { message: string }).message;
-        } else if (error.message) {
-          message = error.message;
-        }
-
-        setModalMessage(message);
-      } else if (error instanceof Error) {
-        setModalMessage(error.message);
-      } else {
-        setModalMessage("Неизвестная ошибка");
-      }
-
-      setIsModalOpen(true);
-    }
-  };
-
-  const handleModalClose = () => {
-    setIsModalOpen(false);
-
-    if (savedData) {
-      onRegisterSuccess(savedData.email, savedData.password);
+      setSuccessMessage(response.data.message);
+    } catch (error) {
+      setFormError(getApiErrorMessage(error));
     }
   };
 
   return (
-    <>
-      <form onSubmit={handleSubmit(onSubmit)} className="register-form">
-        {/* EMAIL */}
-        <div className="form-field">
-          <input
-            type="email"
-            placeholder="Email"
-            {...register("email", {
-              required: "Email обязателен",
-              pattern: {
-                value: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|ru|net|org)$/,
-                message:
-                  "Email должен содержать @ и заканчиваться на .com, .ru, .net или .org",
-              },
-            })}
-          />
-          {errors.email && (
-            <p className="field-error">{errors.email.message}</p>
-          )}
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="register-form">
+      <div className="form-field">
+        <input
+          type="email"
+          placeholder="Email"
+          {...register("email", { required: "Email обязателен" })}
+        />
+        {errors.email && <p className="field-error">{errors.email.message}</p>}
+      </div>
 
-        {/* PASSWORD */}
-        <div className="form-field">
-          <input
-            type="password"
-            placeholder="Пароль"
-            {...register("password", passwordValidation)}
-          />
-          {errors.password && (
-            <p className="field-error">{errors.password.message}</p>
-          )}
-        </div>
+      <div className="form-field">
+        <input
+          type="password"
+          placeholder="Пароль"
+          {...register("password", passwordValidation)}
+        />
+        {errors.password && (
+          <p className="field-error">{errors.password.message}</p>
+        )}
+      </div>
 
-        {/* CONFIRM PASSWORD */}
-        <div className="form-field">
-          <input
-            type="password"
-            placeholder="Подтвердите пароль"
-            {...register("confirmPassword", {
-              required: "Подтвердите пароль",
-              validate: (value) =>
-                value === getValues("password") || "Пароли не совпадают",
-            })}
-          />
-          {errors.confirmPassword && (
-            <p className="field-error">{errors.confirmPassword.message}</p>
-          )}
-        </div>
+      <div className="form-field">
+        <input
+          type="password"
+          placeholder="Подтвердите пароль"
+          {...register("confirmPassword", {
+            required: "Подтвердите пароль",
+          })}
+        />
+        {errors.confirmPassword && (
+          <p className="field-error">{errors.confirmPassword.message}</p>
+        )}
+      </div>
 
-        <div className="form-buttons">
-          <button type="submit">Зарегистрироваться</button>
-        </div>
+      {formError && <div className="form-error">{formError}</div>}
+      {successMessage && <div className="form-success">{successMessage}</div>}
 
-        <div className="register-wrapper">
-          <button type="button" className="register" onClick={onSwitchToLogin}>
-            Уже есть аккаунт?
-          </button>
-        </div>
-      </form>
+      <div className="form-buttons">
+        <button type="submit">Зарегистрироваться</button>
+      </div>
 
-      {isModalOpen && (
-        <Modal message={modalMessage} onClose={handleModalClose} />
-      )}
-    </>
+      <div className="register-wrapper">
+        <button type="button" className="register" onClick={onSwitchToLogin}>
+          Уже есть аккаунт? Войти
+        </button>
+      </div>
+    </form>
   );
 };

@@ -8,9 +8,9 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
-import { Resend } from 'resend';
 
 import { UsersService } from '../users/users.service';
+import { MailService } from '../mail/mail.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -27,44 +27,37 @@ interface RequestWithCookies extends Request {
 
 @Injectable()
 export class AuthService {
-  private readonly resend: Resend;
-
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
-  ) {
-    const apiKey = this.configService.get<string>('RESEND_API_KEY');
-
-    if (!apiKey) {
-      throw new Error('RESEND_API_KEY is not defined');
-    }
-
-    this.resend = new Resend(apiKey);
-  }
+    private readonly mailService: MailService,
+  ) {}
 
   // ================= REGISTER =================
   async register(dto: RegisterDto): Promise<{ message: string }> {
     const { email, password, confirmPassword } = dto;
 
     if (password !== confirmPassword) {
-      throw new BadRequestException('Passwords do not match');
+      throw new BadRequestException('Пароли не совпадают');
     }
 
     const exists = await this.usersService.findByEmail(email);
     if (exists) {
-      throw new BadRequestException('User already exists');
+      throw new BadRequestException(
+        'Пользователь с таким email уже существует',
+      );
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
     const verificationToken = crypto.randomBytes(32).toString('hex');
 
     await this.usersService.createUser(email, passwordHash, verificationToken);
-    await this.sendVerificationEmail(email, verificationToken);
+    await this.mailService.sendVerificationEmail(email, verificationToken);
 
     return {
       message:
-        'Регистрация прошла успешно! Вам отправлено письмо с ссылкой для активации аккаунта - проверьте почту!',
+        'Регистрация прошла успешно! Проверьте почту и подтвердите аккаунт.',
     };
   }
 
@@ -74,13 +67,19 @@ export class AuthService {
 
     const user = await this.usersService.findByEmail(email);
 
-    if (!user) throw new UnauthorizedException('Invalid credentials');
+    if (!user) {
+      throw new UnauthorizedException('Неверный email или пароль');
+    }
 
     const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid) throw new UnauthorizedException('Invalid credentials');
+    if (!isValid) {
+      throw new UnauthorizedException('Неверный email или пароль');
+    }
 
     if (!user.isVerified) {
-      throw new UnauthorizedException('Email is not verified');
+      throw new UnauthorizedException(
+        'Подтвердите email перед входом в аккаунт',
+      );
     }
 
     return {
@@ -93,14 +92,16 @@ export class AuthService {
     const request = req as RequestWithCookies;
     const token = request.cookies?.accessToken;
 
-    if (!token) throw new UnauthorizedException('Not authenticated');
+    if (!token) {
+      throw new UnauthorizedException('Вы не авторизованы');
+    }
 
     let payload: JwtPayload;
 
     try {
       payload = this.jwtService.verify<JwtPayload>(token);
     } catch {
-      throw new UnauthorizedException('Invalid token');
+      throw new UnauthorizedException('Сессия недействительна. Войдите снова');
     }
 
     return {
@@ -113,7 +114,9 @@ export class AuthService {
   async verifyEmail(token: string): Promise<{ token: string }> {
     const user = await this.usersService.findByVerificationToken(token);
 
-    if (!user) throw new BadRequestException('Invalid verification token');
+    if (!user) {
+      throw new BadRequestException('Ссылка подтверждения недействительна');
+    }
 
     await this.usersService.markAsVerified(user.id);
 
@@ -125,13 +128,15 @@ export class AuthService {
   // ================= FORGOT PASSWORD =================
   async forgotPassword(email: string): Promise<void> {
     const user = await this.usersService.findByEmail(email);
+
+    // Намеренно не раскрываем, существует ли пользователь
     if (!user) return;
 
     const resetToken = crypto.randomBytes(32).toString('hex');
     const expires = new Date(Date.now() + 15 * 60 * 1000);
 
     await this.usersService.setResetToken(user.id, resetToken, expires);
-    await this.sendResetEmail(user.email, resetToken);
+    await this.mailService.sendResetEmail(user.email, resetToken);
   }
 
   // ================= RESET PASSWORD =================
@@ -141,10 +146,14 @@ export class AuthService {
   ): Promise<{ token: string; email: string }> {
     const user = await this.usersService.findByResetToken(token);
 
-    if (!user) throw new BadRequestException('Invalid token');
+    if (!user) {
+      throw new BadRequestException('Ссылка для сброса пароля недействительна');
+    }
 
     if (!user.resetTokenExpires || user.resetTokenExpires < new Date()) {
-      throw new BadRequestException('Token expired');
+      throw new BadRequestException(
+        'Срок действия ссылки для сброса пароля истёк',
+      );
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -154,7 +163,7 @@ export class AuthService {
 
     return {
       token: this.generateJwt(user.id, user.email),
-      email: user.email, // ⭐ ВОТ ЭТО ВАЖНО
+      email: user.email,
     };
   }
 
@@ -163,50 +172,6 @@ export class AuthService {
     return this.jwtService.sign({
       sub: id,
       email,
-    });
-  }
-
-  private async sendVerificationEmail(email: string, token: string) {
-    const appUrl = this.configService.get<string>('APP_URL');
-    const fromEmail = this.configService.get<string>('EMAIL_FROM');
-
-    if (!appUrl || !fromEmail) {
-      throw new Error('APP_URL or EMAIL_FROM not configured');
-    }
-
-    const verifyUrl = `${appUrl}/auth/verify/${token}`;
-
-    await this.resend.emails.send({
-      from: fromEmail,
-      to: email,
-      subject: 'Confirm your email',
-      html: `
-        <h2>Подтвердите регистрацию</h2>
-        <p>Нажмите на ссылку:</p>
-        <a href="${verifyUrl}">${verifyUrl}</a>
-      `,
-    });
-  }
-
-  private async sendResetEmail(email: string, token: string) {
-    const appUrl = this.configService.get<string>('APP_URL');
-    const fromEmail = this.configService.get<string>('EMAIL_FROM');
-
-    if (!appUrl || !fromEmail) {
-      throw new Error('APP_URL or EMAIL_FROM not configured');
-    }
-
-    const resetUrl = `${appUrl}/auth/reset-password/${token}`;
-
-    await this.resend.emails.send({
-      from: fromEmail,
-      to: email,
-      subject: 'Reset your password',
-      html: `
-        <h2>Сброс пароля</h2>
-        <p>Нажмите на ссылку:</p>
-        <a href="${resetUrl}">${resetUrl}</a>
-      `,
     });
   }
 }

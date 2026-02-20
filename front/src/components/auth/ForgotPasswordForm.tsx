@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { api } from "./api/Api";
-import { Modal } from "../modal/Modal";
+import { getApiErrorMessage } from "./api/apiError";
 import "./AuthForms.css";
 
 type FormValues = {
@@ -21,75 +21,47 @@ export const ForgotPasswordForm = ({
     formState: { errors },
   } = useForm<FormValues>();
 
-  const [modalMessage, setModalMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (formData: FormValues) => {
     try {
-      const response = await api.post("/auth/forgot-password", data);
+      setFormError(null);
+      setSuccessMessage(null);
 
-      const message =
-        typeof response.data === "object" &&
-        response.data !== null &&
-        "message" in response.data &&
-        typeof (response.data as { message?: unknown }).message === "string"
-          ? (response.data as { message: string }).message
-          : `Ссылка для восстановления отправлена на ${data.email}`;
+      await api.post("/auth/forgot-password", formData);
 
-      setModalMessage(message);
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setModalMessage(err.message);
-      } else {
-        setModalMessage("Произошла неизвестная ошибка");
-      }
+      setSuccessMessage(
+        "Если такой email существует, инструкция отправлена на почту",
+      );
+    } catch (error) {
+      setFormError(getApiErrorMessage(error));
     }
   };
 
   return (
-    <>
-      <form onSubmit={handleSubmit(onSubmit)} className="register-form">
-        {Object.keys(errors).length > 0 && (
-          <div className="form-error">Исправьте ошибки ввода</div>
-        )}
-
-        <div className="form-field">
-          <input
-            type="email"
-            placeholder="Email"
-            {...register("email", {
-              required: "Email обязателен",
-              pattern: {
-                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: "Неверный формат email",
-              },
-            })}
-          />
-          {errors.email && (
-            <p className="field-error">{errors.email.message}</p>
-          )}
-        </div>
-
-        <div className="form-buttons">
-          <button type="submit">Отправить ссылку</button>
-        </div>
-
-        <div className="register-wrapper">
-          <button
-            type="button"
-            className="register"
-            onClick={onSwitchToLogin}
-          >
-            Войти
-          </button>
-        </div>
-      </form>
-
-      {modalMessage && (
-        <Modal
-          message={modalMessage}
-          onClose={() => setModalMessage(null)}
+    <form onSubmit={handleSubmit(onSubmit)} className="register-form">
+      <div className="form-field">
+        <input
+          type="email"
+          placeholder="Введите email"
+          {...register("email", { required: "Email обязателен" })}
         />
-      )}
-    </>
+        {errors.email && <p className="field-error">{errors.email.message}</p>}
+      </div>
+
+      {formError && <div className="form-error">{formError}</div>}
+      {successMessage && <div className="form-success">{successMessage}</div>}
+
+      <div className="form-buttons">
+        <button type="submit">Отправить</button>
+      </div>
+
+      <div className="register-wrapper">
+        <button type="button" className="register" onClick={onSwitchToLogin}>
+          Назад ко входу
+        </button>
+      </div>
+    </form>
   );
 };

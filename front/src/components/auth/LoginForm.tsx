@@ -1,10 +1,10 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { api } from "./api/Api";
+import { getApiErrorMessage } from "./api/apiError";
+import type { LoginResponse } from "./api/apiTypes";
 import { passwordValidation } from "./passwordValidation";
-import { isAxiosError } from "./axiosErrorGuard";
 import "./AuthForms.css";
-
 
 type FormValues = {
   email: string;
@@ -41,52 +41,29 @@ export const LoginForm = ({
 
   const [formError, setFormError] = useState<string | null>(null);
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (formData: FormValues) => {
     try {
       setFormError(null);
 
-      await api.post("/auth/login", data);
+      await api.post<LoginResponse>("/auth/login", formData);
 
       onLoginSuccess();
-    } catch (error: unknown) {
-      if (isAxiosError(error)) {
-        const message =
-          (error.response?.data as { message?: string })?.message ??
-          "Ошибка входа. Попробуйте снова.";
-
-        if (message === "Please verify your email first") {
-          setFormError("Пожалуйста, подтвердите email перед входом.");
-        } else if (message === "Invalid credentials") {
-          setFormError("Неверный email или пароль.");
-        } else {
-          setFormError(message);
-        }
-      } else {
-        setFormError("Неизвестная ошибка.");
-      }
+    } catch (error) {
+      setFormError(getApiErrorMessage(error));
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="register-form">
-      {/* EMAIL */}
       <div className="form-field">
         <input
           type="email"
           placeholder="Email"
-          {...register("email", {
-            required: "Email обязателен",
-            pattern: {
-              value: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|ru|net|org)$/,
-              message:
-                "Email должен содержать @ и заканчиваться на .com, .ru, .net или .org",
-            },
-          })}
+          {...register("email", { required: "Email обязателен" })}
         />
         {errors.email && <p className="field-error">{errors.email.message}</p>}
       </div>
 
-      {/* PASSWORD */}
       <div className="form-field">
         <input
           type="password"
@@ -98,10 +75,8 @@ export const LoginForm = ({
         )}
       </div>
 
-      {/* Общая ошибка */}
       {formError && <div className="form-error">{formError}</div>}
 
-      {/* Remember + Forgot */}
       <div className="form-remember">
         <label className="remember-label">
           <input type="checkbox" {...register("remember")} />
@@ -117,12 +92,10 @@ export const LoginForm = ({
         </button>
       </div>
 
-      {/* Submit */}
       <div className="form-buttons">
         <button type="submit">Войти</button>
       </div>
 
-      {/* Register switch */}
       <div className="register-wrapper">
         <button type="button" className="register" onClick={onSwitchToRegister}>
           Зарегистрироваться
