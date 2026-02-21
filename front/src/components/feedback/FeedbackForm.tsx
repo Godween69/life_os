@@ -1,74 +1,57 @@
 import { useState } from "react";
 import { sendFeedback } from "./api/feedbackApi";
-import { isAxiosError } from "../../shared/api/axiosErrorGuard";
 import "./Feedback.css";
 
 export const FeedbackForm = () => {
-  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("Тема 1");
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    setLoading(true);
-    setError(null);
-    setSuccess(false);
+    setStatus("idle");
 
     try {
-      await sendFeedback({ email, message });
+      await sendFeedback({ subject, message });
 
-      setSuccess(true);
-      setEmail("");
+      setStatus("success");
       setMessage("");
-    } catch (err: unknown) {
-      if (isAxiosError(err)) {
-        const data = err.response?.data;
-
-        if (
-          typeof data === "object" &&
-          data !== null &&
-          "message" in data
-        ) {
-          setError(String((data as { message: unknown }).message));
-        } else {
-          setError("Ошибка отправки");
-        }
-      } else {
-        setError("Неизвестная ошибка");
-      }
-    } finally {
-      setLoading(false);
+      setSubject("Тема 1");
+    } catch {
+      setStatus("error");
     }
   };
 
   return (
     <form className="feedback-form" onSubmit={handleSubmit}>
-      <h2>Обратная связь</h2>
-
-      <input
-        type="email"
-        placeholder="Ваш email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+      <select
+        value={subject}
+        onChange={(e) => setSubject(e.target.value)}
         required
-      />
+      >
+        <option value="Тема 1">Тема 1</option>
+        <option value="Тема 2">Тема 2</option>
+        <option value="Тема 3">Тема 3</option>
+        <option value="Другое">Другое</option>
+      </select>
 
       <textarea
         placeholder="Сообщение"
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         required
+        maxLength={2000}
       />
 
-      <button type="submit" disabled={loading}>
-        {loading ? "Отправка..." : "Отправить"}
-      </button>
+      <button type="submit">Отправить</button>
 
-      {success && <p className="success">Сообщение отправлено ✅</p>}
-      {error && <p className="error">{error}</p>}
+      {status === "success" && (
+        <p className="success">Сообщение отправлено</p>
+      )}
+
+      {status === "error" && (
+        <p className="error">Ошибка отправки</p>
+      )}
     </form>
   );
 };

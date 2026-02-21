@@ -1,14 +1,28 @@
 import { useModal } from "../../context/useModal";
-import { Modal } from "./Modal"; 
+import { Modal } from "./Modal";
 
-// Компонент-обёртка.
-// Берёт состояние из контекста
-// и передаёт его в презентационный компонент Modal.
 export function GlobalModal() {
-  const { isOpen, message, closeModal } = useModal();
+  const { isOpen, title, message, content, onConfirm, closeModal } = useModal();
 
-  // Если модалка закрыта — ничего не рендерим
-  if (!isOpen || !message) return null;
+  if (!isOpen) return null;
 
-  return <Modal message={message} onClose={closeModal} />;
+  return (
+    <Modal onClose={closeModal}>
+      {title && <h2>{title}</h2>}
+      {message && <p>{message}</p>}
+      {content}
+
+      {onConfirm && (
+        <button
+          className="modal-close"
+          onClick={() => {
+            onConfirm();
+            closeModal();
+          }}
+        >
+          Подтвердить
+        </button>
+      )}
+    </Modal>
+  );
 }

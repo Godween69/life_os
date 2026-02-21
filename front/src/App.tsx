@@ -5,6 +5,7 @@ import { AuthPage } from "./pages/AuthPage";
 import { Dashboard } from "./pages/DashboardPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
+import { Layout } from "./components/layout/layout"; 
 
 export default function App() {
   return (
@@ -12,10 +13,16 @@ export default function App() {
       <GlobalModal />
 
       <Routes>
+        {/* Страницы без navbar */}
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/auth/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/auth/verify/:token" element={<VerifyEmailPage />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+
+        {/* Страницы с navbar */}
+        <Route element={<Layout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+
         <Route path="*" element={<Navigate to="/auth" replace />} />
       </Routes>
     </BrowserRouter>

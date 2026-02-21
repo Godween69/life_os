@@ -1,25 +1,49 @@
 .feedback-form {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 400px;
+  gap: 15px;
 }
 
-.feedback-form input,
+/* Поля */
+.feedback-form select,
 .feedback-form textarea {
-  padding: 8px;
+  padding: 7px 10px;
   font-size: 14px;
+  background: transparent;
+  border: 1px solid silver;
+  border-radius: 8px;
+  outline: none;
+  transition: border 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
 }
 
+.feedback-form select:hover,
+.feedback-form select:focus,
+.feedback-form textarea:hover,
+.feedback-form textarea:focus {
+  border-color: #4a90e2;
+  box-shadow: 0 0 5px rgba(74,144,226,0.4);
+  transform: scale(1.01);
+}
+
+.feedback-form textarea {
+  resize: none;
+  min-height: 110px;
+}
+
+/* Кнопка */
 .feedback-form button {
-  padding: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
   cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  background: linear-gradient(90deg, #4a90e2, #2e69a3);
+  color: #fff;
 }
 
-.success {
-  color: green;
-}
-
-.error {
-  color: red;
+.feedback-form button:hover {
+  background: linear-gradient(90deg, #357abd, #2a5d9f);
 }

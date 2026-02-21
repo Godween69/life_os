@@ -89,7 +89,9 @@ lifeos
    │  ├─ main.tsx
    │  ├─ pages
    │  │  ├─ AuthPage.tsx
-   │  │  └─ DashboardPage.tsx
+   │  │  ├─ DashboardPage.tsx
+   │  │  ├─ ResetPasswordPage.tsx
+   │  │  └─ VerifyEmailPage.tsx
    │  └─ shared
    │     └─ api
    │        └─ axiosErrorGuard.ts

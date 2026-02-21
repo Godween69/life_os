@@ -1,44 +1,34 @@
 import { useState } from "react";
 import { ModalContext, type ModalOptions } from "./ModalContext";
-import "../components/modal/modal.css";
-
 
 type Props = {
   children: React.ReactNode;
 };
 
 export const ModalProvider = ({ children }: Props) => {
-  const [modalData, setModalData] = useState<ModalOptions | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [modalState, setModalState] = useState<ModalOptions>({});
 
   const openModal = (options: ModalOptions) => {
-    setModalData(options);
+    setModalState(options);
+    setIsOpen(true);
   };
 
   const closeModal = () => {
-    setModalData(null);
+    setIsOpen(false);
+    setModalState({});
   };
 
   return (
-    <ModalContext.Provider value={{ openModal, closeModal }}>
+    <ModalContext.Provider
+      value={{
+        isOpen,
+        ...modalState,
+        openModal,
+        closeModal,
+      }}
+    >
       {children}
-
-      {modalData && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <p>{modalData.message}</p>
-
-            <button
-              className="modal-close"
-              onClick={() => {
-                modalData.onConfirm?.();
-                closeModal();
-              }}
-            >
-              ОК
-            </button>
-          </div>
-        </div>
-      )}
     </ModalContext.Provider>
   );
 };

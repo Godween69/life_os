@@ -1,5 +1,5 @@
 export interface CreateFeedbackRequest {
-  email: string;
+  subject: string;
   message: string;
 }
 
