@@ -87,6 +87,9 @@ lifeos
    │  ├─ global.d.ts
    │  ├─ index.css
    │  ├─ main.tsx
+   │  ├─ pages
+   │  │  ├─ AuthPage.tsx
+   │  │  └─ DashboardPage.tsx
    │  └─ shared
    │     └─ api
    │        └─ axiosErrorGuard.ts

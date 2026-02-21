@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { api } from "./api/Api";
 import { getApiErrorMessage } from "./api/apiError";
+import { useModal } from "../../context/useModal";
 import "./AuthForms.css";
 
 type FormValues = {
@@ -15,25 +16,28 @@ type ForgotPasswordFormProps = {
 export const ForgotPasswordForm = ({
   onSwitchToLogin,
 }: ForgotPasswordFormProps) => {
+  const { openModal } = useModal();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<FormValues>();
 
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const onSubmit = async (formData: FormValues) => {
     try {
       setFormError(null);
-      setSuccessMessage(null);
 
       await api.post("/auth/forgot-password", formData);
 
-      setSuccessMessage(
-        "Если такой email существует, инструкция отправлена на почту",
-      );
+      openModal({
+        message: "Если такой email существует, инструкция отправлена на почту",
+        onConfirm: () => {
+          onSwitchToLogin(); // после закрытия → логин
+        },
+      });
     } catch (error) {
       setFormError(getApiErrorMessage(error));
     }
@@ -45,16 +49,23 @@ export const ForgotPasswordForm = ({
         <input
           type="email"
           placeholder="Введите email"
-          {...register("email", { required: "Email обязателен" })}
+          {...register("email", {
+            required: "Email обязателен",
+            pattern: {
+              value: /^\S+@\S+$/i,
+              message: "Некорректный email",
+            },
+          })}
         />
         {errors.email && <p className="field-error">{errors.email.message}</p>}
       </div>
 
       {formError && <div className="form-error">{formError}</div>}
-      {successMessage && <div className="form-success">{successMessage}</div>}
 
       <div className="form-buttons">
-        <button type="submit">Отправить</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Отправка..." : "Отправить"}
+        </button>
       </div>
 
       <div className="register-wrapper">

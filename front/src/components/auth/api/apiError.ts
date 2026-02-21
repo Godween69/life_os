@@ -5,7 +5,6 @@ export function getApiErrorMessage(error: unknown): string {
 
   const err = error as Record<string, unknown>;
 
-  // response
   const response = err["response"];
   if (typeof response === "object" && response !== null) {
     const responseObj = response as Record<string, unknown>;
@@ -15,13 +14,20 @@ export function getApiErrorMessage(error: unknown): string {
       const dataObj = data as Record<string, unknown>;
 
       const message = dataObj["message"];
+
+      // ✅ Если message строка
       if (typeof message === "string") {
         return message;
+      }
+
+      // ✅ Если message массив строк
+      if (Array.isArray(message) && message.length > 0) {
+        return String(message[0]);
       }
     }
   }
 
-  // fallback message
+  // fallback axios message
   const message = err["message"];
   if (typeof message === "string") {
     return message;

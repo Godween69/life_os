@@ -4,6 +4,7 @@ import { api } from "./api/Api";
 import { getApiErrorMessage } from "./api/apiError";
 import type { ApiMessageResponse } from "./api/apiTypes";
 import { passwordValidation } from "./passwordValidation";
+import { useModal } from "../../context/useModal";
 import "./AuthForms.css";
 
 type FormValues = {
@@ -14,29 +15,44 @@ type FormValues = {
 
 type RegisterFormProps = {
   onSwitchToLogin: () => void;
+  onRegisterSuccess: (email: string, password: string) => void;
 };
 
-export const RegisterForm = ({ onSwitchToLogin }: RegisterFormProps) => {
+export const RegisterForm = ({
+  onSwitchToLogin,
+  onRegisterSuccess,
+}: RegisterFormProps) => {
+  const { openModal } = useModal();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<FormValues>();
 
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const onSubmit = async (formData: FormValues) => {
     try {
       setFormError(null);
-      setSuccessMessage(null);
 
-      const response = await api.post<ApiMessageResponse>(
-        "/auth/register",
-        formData,
-      );
+      if (formData.password !== formData.confirmPassword) {
+        setFormError("Пароли не совпадают");
+        return;
+      }
 
-      setSuccessMessage(response.data.message);
+      const response = await api.post<ApiMessageResponse>("/auth/register", {
+        email: formData.email,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+      });
+
+      openModal({
+        message: response.data.message,
+        onConfirm: () => {
+          onRegisterSuccess(formData.email, formData.password);
+        },
+      });
     } catch (error) {
       setFormError(getApiErrorMessage(error));
     }
@@ -78,10 +94,11 @@ export const RegisterForm = ({ onSwitchToLogin }: RegisterFormProps) => {
       </div>
 
       {formError && <div className="form-error">{formError}</div>}
-      {successMessage && <div className="form-success">{successMessage}</div>}
 
       <div className="form-buttons">
-        <button type="submit">Зарегистрироваться</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Регистрация..." : "Зарегистрироваться"}
+        </button>
       </div>
 
       <div className="register-wrapper">
